@@ -435,11 +435,20 @@ uint32_t SymbolFileNativePDB::CalculateAbilities() {
   // the type and symbol-record streams of every candidate module, so the
   // stripped check reads just the DBI stream header instead — the index is
   // built on demand in GetOrCreateIndex().
-  abilities = kAllAbilities;
+  //
+  // PdbIndex::create requires the DBI/TPI/IPI streams; reject PDBs lacking
+  // them here so an unusable PDB does not win plugin selection only to fail
+  // when the index is materialized later.
+  if (!m_pdb_file->hasPDBTpiStream() || !m_pdb_file->hasPDBIpiStream())
+    return 0;
 
-  if (std::optional<bool> stripped = IsDbiStripped(*m_pdb_file))
-    if (*stripped)
-      abilities &= ~(Blocks | LocalVariables);
+  std::optional<bool> stripped = IsDbiStripped(*m_pdb_file);
+  if (!stripped)
+    return 0;
+
+  abilities = kAllAbilities;
+  if (*stripped)
+    abilities &= ~(Blocks | LocalVariables);
   return abilities;
 }
 
@@ -2587,7 +2596,11 @@ SymbolFileNativePDB::GetTypeSystemForLanguage(lldb::LanguageType language) {
 
 uint64_t SymbolFileNativePDB::GetDebugInfoSize(bool load_all_debug_info) {
   // PDB files are a separate file that contains all debug info.
-  return m_index->pdb().getFileSize();
+  // Reachable before the index is materialized (e.g. `statistics dump` with
+  // on-demand symbol loading), so use the PDB file directly.
+  if (!m_pdb_file)
+    return 0;
+  return m_pdb_file->getFileSize();
 }
 
 void SymbolFileNativePDB::BuildParentMap() {

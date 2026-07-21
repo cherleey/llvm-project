@@ -60,31 +60,32 @@ PdbIndex::create(llvm::pdb::PDBFile *file) {
 }
 
 llvm::pdb::TpiStream &PdbIndex::tpi() {
-  if (!m_tpi) {
+  // Symbol parsing can run on multiple threads; materialize exactly once.
+  // Stream *presence* is validated during abilities probing, so a failure
+  // here means a corrupt stream in a PDB we already committed to — callers
+  // hold references, so the only honest exits are success or fatal (the
+  // pre-lazy behavior rejected such a PDB wholesale in create()).
+  llvm::call_once(m_tpi_once, [this] {
     auto expected_tpi = m_file->getPDBTpiStream();
     if (!expected_tpi) {
-      // Callers assume a valid reference (as they did when create() loaded
-      // this stream eagerly and failed wholesale). A PDB whose TPI stream
-      // cannot be loaded would previously have produced no symbol file at
-      // all; keep that invariant observable rather than returning garbage.
       llvm::consumeError(expected_tpi.takeError());
       llvm::report_fatal_error("PdbIndex: failed to load TPI stream");
     }
     m_tpi = &*expected_tpi;
     m_tpi->buildHashMap();
-  }
+  });
   return *m_tpi;
 }
 
 llvm::pdb::TpiStream &PdbIndex::ipi() {
-  if (!m_ipi) {
+  llvm::call_once(m_ipi_once, [this] {
     auto expected_ipi = m_file->getPDBIpiStream();
     if (!expected_ipi) {
       llvm::consumeError(expected_ipi.takeError());
       llvm::report_fatal_error("PdbIndex: failed to load IPI stream");
     }
     m_ipi = &*expected_ipi;
-  }
+  });
   return *m_ipi;
 }
 

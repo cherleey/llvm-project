@@ -13,6 +13,7 @@
 #include "llvm/ADT/IntervalMap.h"
 #include "llvm/DebugInfo/PDB/Native/PDBFile.h"
 #include "llvm/DebugInfo/PDB/PDBTypes.h"
+#include "llvm/Support/Threading.h"
 
 #include "CompileUnitIndex.h"
 #include "PdbSymUid.h"
@@ -63,6 +64,8 @@ class PdbIndex {
   /// the other way around.
   llvm::pdb::TpiStream *m_tpi = nullptr;
   llvm::pdb::TpiStream *m_ipi = nullptr;
+  llvm::once_flag m_tpi_once;
+  llvm::once_flag m_ipi_once;
 
   /// This is called the "PDB Stream" in the Microsoft reference implementation.
   /// It contains information about the structure of the file, as well as fields
