@@ -449,8 +449,7 @@ PdbIndex *SymbolFileNativePDB::GetOrCreateIndex() {
   if (!m_pdb_file)
     return nullptr;
 
-  // rnd instrumentation: which entry point forces index materialization?
-  LLDB_LOG(GetLog(LLDBLog::Symbols), "NativePDB building index for {0}",
+  LLDB_LOG(GetLog(LLDBLog::Symbols), "Building PDB index for {0}",
            m_objfile_sp->GetFileSpec().GetPath());
 
   auto expected_index = PdbIndex::create(m_pdb_file);
@@ -464,8 +463,6 @@ PdbIndex *SymbolFileNativePDB::GetOrCreateIndex() {
 }
 
 void SymbolFileNativePDB::InitializeObject() {
-  LLDB_LOG(GetLog(LLDBLog::Symbols), "NativePDB InitializeObject entry {0}",
-           m_objfile_sp->GetFileSpec().GetPath());
   if (!GetOrCreateIndex())
     return;
   m_obj_load_address = m_objfile_sp->GetModule()
@@ -488,8 +485,6 @@ void SymbolFileNativePDB::InitializeObject() {
 }
 
 uint32_t SymbolFileNativePDB::CalculateNumCompileUnits() {
-  LLDB_LOG(GetLog(LLDBLog::Symbols), "NativePDB CalcNumCUs entry {0}",
-           m_objfile_sp->GetFileSpec().GetPath());
   if (!GetOrCreateIndex())
     return 0;
   const DbiModuleList &modules = m_index->dbi().modules();
@@ -1211,8 +1206,6 @@ lldb::LanguageType SymbolFileNativePDB::ParseLanguage(CompileUnit &comp_unit) {
 }
 
 void SymbolFileNativePDB::AddSymbols(Symtab &symtab) {
-  LLDB_LOG(GetLog(LLDBLog::Symbols), "NativePDB AddSymbols entry {0}",
-           m_objfile_sp->GetFileSpec().GetPath());
   // Symtab construction is reachable before InitializeObject (e.g. the
   // on-demand wrapper serves pre-hydration lookups from the symtab), so the
   // index must be materialized here as well.

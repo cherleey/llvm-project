@@ -1282,9 +1282,6 @@ const Symbol *Module::FindFirstSymbolWithNameAndType(ConstString name,
   LLDB_SCOPED_TIMERF(
       "Module::FindFirstSymbolWithNameAndType (name = %s, type = %i)",
       name.AsCString(), symbol_type);
-  LLDB_LOG(GetLog(LLDBLog::Symbols),
-           "rnd FindFirstSymbolWithNameAndType name={0} module={1}",
-           name.AsCString(), GetFileSpec().GetPath());
   if (Symtab *symtab = GetSymtab())
     return symtab->FindFirstSymbolWithNameAndType(
         name, symbol_type, Symtab::eDebugAny, Symtab::eVisibilityAny);
@@ -1321,9 +1318,6 @@ void Module::FindSymbolsWithNameAndType(ConstString name,
                                         SymbolContextList &sc_list) {
   // No need to protect this call using m_mutex all other method calls are
   // already thread safe.
-  LLDB_LOG(GetLog(LLDBLog::Symbols),
-           "rnd FindSymbolsWithNameAndType name={0} module={1}",
-           name.AsCString(), GetFileSpec().GetPath());
   if (Symtab *symtab = GetSymtab()) {
     std::vector<uint32_t> symbol_indexes;
     symtab->FindAllSymbolsWithNameAndType(name, symbol_type, symbol_indexes);
