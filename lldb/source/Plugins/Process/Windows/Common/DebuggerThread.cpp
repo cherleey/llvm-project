@@ -125,6 +125,20 @@ lldb::thread_result_t DebuggerThread::DebuggerThreadAttachRoutine(
     return {};
   }
 
+  // By default Windows kills the debuggee when the debugging process exits
+  // without detaching. For an attached (pre-existing) target that is the
+  // wrong default: a debugger crash must not take the target process down
+  // with it. Flip this debugger to detach-on-exit so the OS detaches the
+  // target instead. Launch-path debuggees (children we spawned) keep the
+  // default to avoid leaking orphans. Must be called on the debugger thread.
+  // Failure is deliberately non-fatal (best-effort): the attach itself is
+  // fully functional either way -- only the survive-debugger-death property
+  // is lost, which is not worth refusing the attach over.
+  if (!::DebugSetProcessKillOnExit(FALSE)) {
+    LLDB_LOG(log, "DebugSetProcessKillOnExit(FALSE) failed: {0}",
+             ::GetLastError());
+  }
+
   // The attach was successful, enter the debug loop.  From here on out, this
   // is no different than a create process operation, so all the same comments
   // in DebugLaunch should apply from this point out.
